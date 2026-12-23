@@ -1,21 +1,59 @@
-// Medição do Google Ads: preencha os dois campos para ativar. Vazios = nada é carregado.
-const GOOGLE_ADS_ID = "";        // exemplo: "AW-123456789"
-const CONVERSAO_WHATSAPP = "";   // exemplo: "AW-123456789/AbCdEfGh"
+// Medição do Google Ads. A tag só é carregada depois que a pessoa aceita os cookies.
+const GOOGLE_ADS_ID = "AW-18504080027";
+const CONVERSAO_WHATSAPP = "";   // cole aqui o código send_to, no formato "AW-18504080027/XXXXXXXX"
 
-if (GOOGLE_ADS_ID) {
+const CHAVE = "cookies-medicao";
+const base = document.querySelector('script[src$="assets/site.js"]').getAttribute("src").replace("assets/site.js", "");
+function lerEscolha() { try { return localStorage.getItem(CHAVE); } catch { return null; } }
+function gravarEscolha(v) { try { localStorage.setItem(CHAVE, v); } catch { /* sem armazenamento: vale só nesta página */ } }
+
+let tagAtiva = false;
+function ligarTag() {
+  if (tagAtiva || !GOOGLE_ADS_ID) return;
+  tagAtiva = true;
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function () { dataLayer.push(arguments); };
+  gtag("js", new Date());
+  gtag("config", GOOGLE_ADS_ID, { allow_ad_personalization_signals: false });
   const s = document.createElement("script");
   s.async = true;
   s.src = "https://www.googletagmanager.com/gtag/js?id=" + GOOGLE_ADS_ID;
   document.head.append(s);
-  window.dataLayer = window.dataLayer || [];
-  window.gtag = function () { dataLayer.push(arguments); };
-  gtag("js", new Date());
-  gtag("config", GOOGLE_ADS_ID);
-  document.addEventListener("click", e => {
-    if (CONVERSAO_WHATSAPP && e.target.closest('a[href*="wa.me"]'))
-      gtag("event", "conversion", { send_to: CONVERSAO_WHATSAPP });
+}
+document.addEventListener("click", e => {
+  if (tagAtiva && CONVERSAO_WHATSAPP && e.target.closest('a[href*="wa.me"]'))
+    gtag("event", "conversion", { send_to: CONVERSAO_WHATSAPP, transport_type: "beacon" });
+});
+
+function apagarCookiesDeMedicao() {
+  const dominio = location.hostname.replace(/^www\./, "");
+  document.cookie.split(";").map(c => c.split("=")[0].trim()).filter(n => n.startsWith("_gcl")).forEach(n => {
+    document.cookie = n + "=; Max-Age=0; path=/";
+    document.cookie = n + "=; Max-Age=0; path=/; domain=." + dominio;
   });
 }
+function mostrarAviso() {
+  if (document.querySelector(".cookies")) return;
+  const d = document.createElement("div");
+  d.className = "cookies";
+  d.setAttribute("role", "region");
+  d.setAttribute("aria-label", "Aviso de cookies");
+  d.innerHTML = '<p>Posso usar cookies do Google para saber quais anúncios geram contatos? O site funciona do mesmo jeito se você recusar. <a href="' + base + 'politica-de-privacidade/">Política de privacidade</a></p><div><button type="button" class="botao" data-v="nao">Recusar</button><button type="button" class="botao" data-v="sim">Aceitar</button></div>';
+  d.addEventListener("click", e => {
+    const v = e.target.dataset.v;
+    if (!v) return;
+    const estavaAtiva = tagAtiva;
+    gravarEscolha(v);
+    d.remove();
+    if (v === "sim") ligarTag();
+    else { apagarCookiesDeMedicao(); if (estavaAtiva) location.reload(); }
+  });
+  document.body.append(d);
+}
+const escolha = lerEscolha();
+if (escolha === "sim") ligarTag();
+else if (escolha !== "nao") mostrarAviso();
+document.querySelectorAll(".rever-cookies").forEach(b => b.addEventListener("click", mostrarAviso));
 
 // Verificação "cartório ou Justiça?". Nada é gravado nem enviado pelo site.
 document.querySelectorAll("form.verifica").forEach(f => {
