@@ -1,3 +1,18 @@
+// Menu: inclui "Imóveis" em todas as páginas, entre Divórcio e Áreas
+(function(){
+  var nav=document.querySelector('header nav');
+  if(!nav||nav.querySelector('a[href*="compra-e-venda-de-imoveis"]'))return;
+  var areas=nav.querySelector('a[href*="areas-de-atuacao"]');
+  if(!areas)return;
+  var a=document.createElement('a');
+  a.href=areas.getAttribute('href').replace('areas-de-atuacao','compra-e-venda-de-imoveis');
+  a.textContent='Imóveis';
+  if(location.pathname.indexOf('/compra-e-venda-de-imoveis')===0)a.setAttribute('aria-current','page');
+  nav.insertBefore(a,areas);
+  var css=document.createElement('style');
+  css.textContent='@media(max-width:480px){header nav{flex-wrap:nowrap;gap:0 3.4vw}header nav a{font-size:min(15.5px,3.55vw)}}';
+  document.head.appendChild(css);
+})();
 // Medição do Google Ads. A tag só é carregada depois que a pessoa aceita os cookies.
 const GOOGLE_ADS_ID = "AW-18504080027";
 const CONVERSAO_WHATSAPP = "";   // cole aqui o código send_to, no formato "AW-18504080027/XXXXXXXX"
